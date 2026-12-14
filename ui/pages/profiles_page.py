@@ -15,6 +15,7 @@ from ui.widgets import (
 
 BUILTIN_NOTES = {
     "Default": "The shipped settings.",
+    "Full screen (virtual display)": "Virtual display at the PC native size, fullscreen.",
     "Work": "Virtual display at 1920x1200, no sound.",
     "Low latency": "Mirror the screen, 4M, H.264, no sound.",
     "High quality": "Virtual display, 32M, H.265, 90 FPS, sound on.",
@@ -47,7 +48,7 @@ class ProfilesPage(Page):
         picker.add_row(None, self.save_button, self.delete_button, stretch_last=False)
         self.add(picker)
 
-        builtin_card = Card("Built-in profiles", "These four profiles are always there.")
+        builtin_card = Card("Built-in profiles", "These profiles are always there.")
         names = list(BUILTIN_PROFILES)
         for name in names:
             label = QLabel(f"{name}  -  {BUILTIN_NOTES.get(name, '')}")

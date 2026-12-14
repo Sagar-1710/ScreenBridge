@@ -72,6 +72,10 @@ class Sidebar(QFrame):
             button.setFocusPolicy(Qt.TabFocus)
             button.setIcon(icons.nav_icon(icon_name, 18))
             button.setIconSize(QSize(18, 18))
+            # Stored so that a theme change can colour the icon again.
+            button.setProperty("iconName", icon_name)
+            button.setProperty("iconNav", True)
+            button.setProperty("iconPixels", 18)
             button.setMinimumHeight(36)
             self._group.addButton(button, index)
             layout.addWidget(button)

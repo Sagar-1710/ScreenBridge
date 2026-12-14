@@ -1,20 +1,45 @@
 """Build the scrcpy command line and run scrcpy as a child process."""
 
 import logging
+import re
 from pathlib import Path
 
 from PyQt5.QtCore import QObject, QProcess, QProcessEnvironment, pyqtSignal
 
 from core.display import fit_ratio, validate_size
 from core.paths import scrcpy_exe
+from core.proc import ToolError, hide_qprocess, run_hidden
 
 LOG = logging.getLogger(__name__)
 
 CODEC_VALUES = {"H.264": "h264", "H.265": "h265"}
 
+# Virtual display options need scrcpy 3.0 or later.
+MIN_SCRCPY_MAJOR = 3
 
-def resolve_size(settings: dict) -> tuple[int, int]:
-    """The width and height the user chose, after the aspect ratio is applied."""
+
+def bundled_scrcpy_version() -> str:
+    """The version text of the bundled scrcpy, for example "scrcpy 5.1"."""
+    exe = scrcpy_exe()
+    if not exe.is_file():
+        return ""
+    try:
+        proc = run_hidden([str(exe), "--version"], 10)
+    except ToolError as exc:
+        LOG.warning("Cannot read the scrcpy version: %s", exc)
+        return ""
+    lines = (proc.stdout or "").splitlines()
+    return lines[0].strip() if lines else ""
+
+
+def scrcpy_supports_virtual_display(version: str) -> bool:
+    """True when the version text is scrcpy 3.0 or later."""
+    match = re.search(r"scrcpy\s+(\d+)", version or "")
+    return bool(match) and int(match.group(1)) >= MIN_SCRCPY_MAJOR
+
+
+def raw_size(settings: dict) -> tuple[int, int]:
+    """The width and height the user chose, before the aspect ratio is applied."""
     if settings.get("resolution_preset") == "Custom":
         width = int(settings.get("custom_width") or 1920)
         height = int(settings.get("custom_height") or 1080)
@@ -23,8 +48,21 @@ def resolve_size(settings: dict) -> tuple[int, int]:
         height = int(settings.get("resolution_height") or 0)
     if width <= 0 or height <= 0:
         return 0, 0
-    return fit_ratio(width, height, settings.get("aspect_ratio", "Original"))
+    return width, height
 
+
+def resolve_size(settings: dict) -> tuple[int, int]:
+    """The width and height scrcpy uses.
+
+    A virtual display keeps its own shape, so the window matches it exactly and
+    fullscreen has no black bars. Mirror mode still uses the aspect ratio.
+    """
+    width, height = raw_size(settings)
+    if width <= 0 or height <= 0:
+        return 0, 0
+    if settings.get("display_mode", "virtual") == "virtual":
+        return width, height
+    return fit_ratio(width, height, settings.get("aspect_ratio", "Original"))
 
 def build_command(settings: dict, serial: str = "", record_path: str = "") -> list[str]:
     """Translate settings into scrcpy arguments. No shell quoting is involved."""
@@ -34,10 +72,27 @@ def build_command(settings: dict, serial: str = "", record_path: str = "") -> li
 
     mode = settings.get("display_mode", "virtual")
     width, height = resolve_size(settings)
-    if mode == "virtual" and width and height:
-        args.append(f"--new-display={width}x{height}")
-    elif mode == "mirror" and settings.get("mirror_limit"):
-        args.append(f"--max-size={int(settings.get('mirror_max_size') or 1024)}")
+    if mode == "virtual":
+        # The density belongs to the new display, so it goes in the same option.
+        dpi = max(120, min(640, int(settings.get("vd_dpi") or 240)))
+        if width and height:
+            args.append(f"--new-display={width}x{height}/{dpi}")
+        else:
+            args.append(f"--new-display=/{dpi}")
+        # A new display starts empty: an app must be started on it.
+        package = str(settings.get("vd_app") or "")
+        if package and package != "home":
+            args.append(f"--start-app={package}")
+        if not settings.get("vd_system_decorations", True):
+            args.append("--no-vd-system-decorations")
+        if settings.get("vd_keep_content", False):
+            args.append("--no-vd-destroy-content")
+    elif mode == "mirror":
+        if settings.get("mirror_limit"):
+            args.append(f"--max-size={int(settings.get('mirror_max_size') or 1024)}")
+        crop = str(settings.get("mirror_crop") or "")
+        if settings.get("mirror_fill_crop") and crop:
+            args.append(f"--crop={crop}")
 
     bitrate = str(settings.get("bitrate", "8M"))
     args.append(f"--video-bit-rate={bitrate}")
@@ -71,8 +126,9 @@ def build_command(settings: dict, serial: str = "", record_path: str = "") -> li
         args.append("--window-borderless")
 
     aspect = settings.get("aspect_ratio", "Original")
-    if aspect in ("Fill", "Stretch"):
+    if mode != "virtual" and aspect in ("Fill", "Stretch"):
         # Let the user resize the window freely instead of locking it to the video.
+        # Virtual display keeps the lock, so the window always matches its shape.
         args.append("--no-window-aspect-ratio-lock")
 
     if record_path:
@@ -125,6 +181,8 @@ class ScrcpyRunner(QObject):
         env.insert("ADB", str(exe.parent / "adb.exe"))
         process.setProcessEnvironment(env)
         process.setProcessChannelMode(QProcess.MergedChannels)
+        # scrcpy is a console program: keep its console window hidden.
+        hide_qprocess(process)
         process.readyReadStandardOutput.connect(self._read_output)
         process.finished.connect(self._on_finished)
         process.errorOccurred.connect(self._on_error)

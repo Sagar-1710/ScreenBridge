@@ -25,9 +25,17 @@ DEFAULTS = {
     "display_mode": "virtual",         # virtual | mirror
     "mirror_limit": True,
     "mirror_max_size": 1024,
+    "mirror_fill_crop": False,
     "fullscreen": False,
     "always_on_top": False,
     "borderless": False,
+    # Virtual display
+    "vd_app": "",                      # package name, "home", or empty
+    "vd_app_label": "",
+    "vd_dpi": 240,
+    "vd_system_decorations": False,    # False adds --no-vd-system-decorations
+    "vd_keep_content": False,          # True adds --no-vd-destroy-content
+    "vd_show_system_apps": False,
     # Audio and video
     "bitrate": "8M",
     "max_fps": 60,

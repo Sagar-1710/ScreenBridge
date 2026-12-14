@@ -40,6 +40,34 @@ def fit_ratio(width: int, height: int, ratio_name: str) -> tuple[int, int]:
     return round_to_even(width), round_to_even(width / target)
 
 
+def crop_for_fill(device_width: int, device_height: int, target_ratio: float) -> str:
+    """A centered crop of the phone screen that has the target shape.
+
+    The values are in the device's natural orientation, for scrcpy --crop,
+    as "width:height:x:y". An empty string means no crop is needed.
+    """
+    if device_width <= 0 or device_height <= 0 or target_ratio <= 0:
+        return ""
+    portrait = device_height >= device_width
+    long_side = device_height if portrait else device_width
+    short_side = device_width if portrait else device_height
+    if target_ratio <= long_side / short_side:
+        # The phone is wider than the target: cut from the long side.
+        crop_long = int(round(short_side * target_ratio))
+        crop_short = short_side
+    else:
+        crop_long = long_side
+        crop_short = int(round(long_side / target_ratio))
+    crop_long = min(crop_long - crop_long % 2, long_side - long_side % 2)
+    crop_short = min(crop_short - crop_short % 2, short_side - short_side % 2)
+    width, height = (crop_short, crop_long) if portrait else (crop_long, crop_short)
+    if width >= device_width and height >= device_height:
+        return ""
+    x = max(0, (device_width - width) // 2)
+    y = max(0, (device_height - height) // 2)
+    return f"{width}:{height}:{x}:{y}"
+
+
 def native_size() -> tuple[int, int]:
     """Physical size of the primary screen, in device pixels."""
     try:

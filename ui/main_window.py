@@ -23,10 +23,16 @@ from PyQt5.QtWidgets import (
 
 from core.adb_manager import AdbError, AdbManager
 from core.config import DEFAULTS, Config
-from core.display import validate_size
+from core.display import crop_for_fill, native_size, validate_size
 from core.paths import APP_NAME, default_screenshot_dir, icon_path
+from core.proc import command_line
 from core.profiles import BUILTIN_PROFILES, ProfileStore
-from core.scrcpy_runner import ScrcpyRunner, resolve_size
+from core.scrcpy_runner import (
+    ScrcpyRunner,
+    bundled_scrcpy_version,
+    resolve_size,
+    scrcpy_supports_virtual_display,
+)
 from core.tasks import run_async
 from ui import prefs, theme
 from ui.dialogs import PairDialog, show_about
@@ -61,6 +67,10 @@ class MainWindow(QMainWindow):
         self._status_text = "Not connected."
         self._page_index = 0
         self._dark = prefs.load_theme()
+        self._refreshing = False
+        self._apps_loading = False
+        self.home_package = ""
+        self._session_virtual = False
 
         self.setWindowTitle(APP_NAME)
         self.resize(980, 640)
@@ -76,6 +86,7 @@ class MainWindow(QMainWindow):
         self._update_view_labels()
         self._update_actions()
         QTimer.singleShot(250, self.refresh_devices)
+        QTimer.singleShot(400, self._check_scrcpy_version)
 
     # ------------------------------------------------------------------
     # Construction
@@ -101,13 +112,14 @@ class MainWindow(QMainWindow):
 
         self.stack = QStackedWidget()
         self.stack.setObjectName("Pages")
-        self.connect_page = ConnectPage()
-        self.display_page = DisplayPage()
-        self.av_page = AudioVideoPage()
-        self.control_page = ControlPage()
-        self.profiles_page = ProfilesPage()
-        self.logs_page = LogsPage()
-        self.settings_page = SettingsPage()
+        # Every page gets the stack as its parent, so no page is a top-level window.
+        self.connect_page = ConnectPage(self.stack)
+        self.display_page = DisplayPage(self.stack)
+        self.av_page = AudioVideoPage(self.stack)
+        self.control_page = ControlPage(self.stack)
+        self.profiles_page = ProfilesPage(self.stack)
+        self.logs_page = LogsPage(self.stack)
+        self.settings_page = SettingsPage(self.stack)
         for page in (
             self.connect_page,
             self.display_page,
@@ -192,6 +204,7 @@ class MainWindow(QMainWindow):
 
         self.display_page.savePresetRequested.connect(self.save_resolution_preset)
         self.display_page.deletePresetRequested.connect(self.delete_resolution_preset)
+        self.display_page.refreshAppsRequested.connect(self.refresh_apps)
         self.display_page.changed.connect(self._update_view_labels)
 
         self.av_page.changed.connect(self._update_view_labels)
@@ -223,24 +236,16 @@ class MainWindow(QMainWindow):
             self.sidebar.set_current(index)
 
     def apply_theme(self, dark: bool) -> None:
-        """Switch dark and light theme, then rebuild so the icons match."""
+        """Reload the stylesheet only. No window is created or rebuilt."""
         self._dark = bool(dark)
         prefs.save_theme(self._dark)
         app = QApplication.instance()
         if app is not None:
             theme.apply(app, self._dark)
-
-        old = self.centralWidget()
-        self._build_ui()
-        self._connect_signals()
-        self.apply_to_ui(self.collect_settings())
-        self._refresh_profile_list(self.profiles_page.current())
-        self.settings_page.set_theme(self._dark)
+        # Icons are pixmaps, so they need their colours again.
+        theme.retint(self)
         self._restore_status()
         self._update_view_labels()
-        self._update_actions()
-        if old is not None:
-            old.deleteLater()
 
     def _restore_status(self) -> None:
         self.connect_page.status_label.setText(self._status_text)
@@ -287,6 +292,8 @@ class MainWindow(QMainWindow):
             text = f"Phone size, {mode.lower()}"
         self.view_label.setText(text)
         self.device_label.setText(self.device_label_text or "No phone")
+        if values.get("display_mode") == "virtual" and self.device_sdk and self.device_sdk < 29:
+            self.display_page.show_virtual_warning(True)
 
     def reset_settings(self) -> None:
         answer = QMessageBox.question(
@@ -304,11 +311,18 @@ class MainWindow(QMainWindow):
     # Devices
     # ------------------------------------------------------------------
     def refresh_devices(self) -> None:
+        # One refresh at a time: a second click while adb runs must do nothing.
+        if self._refreshing:
+            return
+        self._refreshing = True
+        self.connect_page.set_refreshing(True)
         self._status_text = "Searching for phones..."
         self.connect_page.status_label.setText(self._status_text)
         run_async(self.adb.list_devices, self._on_devices, self._on_adb_error)
 
     def _on_devices(self, devices: list[dict]) -> None:
+        self._refreshing = False
+        self.connect_page.set_refreshing(False)
         self._devices = list(devices)
         self.connect_page.set_devices(self._devices)
         serial = self.connected_serial or self.config.get("last_serial", "")
@@ -318,10 +332,72 @@ class MainWindow(QMainWindow):
         self._update_actions()
 
     def _on_adb_error(self, message: str) -> None:
+        self._refreshing = False
+        self.connect_page.set_refreshing(False)
         self.connect_page.set_disconnected(message)
         self.pill.set_state("error", "No phone")
         self._status_text = message
         LOG.warning("ADB error: %s", message)
+
+    # -- apps on a virtual display --------------------------------------
+    def refresh_apps(self) -> None:
+        """Read the app list from the phone in a worker thread."""
+        if self._apps_loading:
+            return
+        serial = self.connected_serial or self.connect_page.current_serial()
+        if not serial:
+            self.display_page.set_apps(
+                [], "Connect a phone to load the apps."
+            )
+            return
+        include_system = self.display_page.system_apps.isChecked()
+        self._apps_loading = True
+        self.display_page.set_apps_loading(True)
+        self._status_text = "Reading the app list..."
+        self.connect_page.status_label.setText(self._status_text)
+
+        def work():
+            apps = self.adb.list_apps(serial, include_system)
+            return apps, self.adb.home_package(serial)
+
+        run_async(work, self._on_apps, self._on_apps_error)
+
+    def _on_apps(self, result) -> None:
+        apps, home = result
+        self._apps_loading = False
+        self.home_package = home or ""
+        self.display_page.set_apps_loading(False)
+        self.display_page.set_apps(apps)
+        note = f"App list: {len(apps)} apps."
+        if home:
+            note += f" Home is {home}."
+        self._append_log(note)
+        self._update_view_labels()
+
+    def _on_apps_error(self, message: str) -> None:
+        self._apps_loading = False
+        self.display_page.set_apps_loading(False)
+        self.display_page.set_apps([], f"Cannot read the app list. {message}")
+        LOG.warning("App list failed: %s", message)
+
+    def _resolve_virtual_app(self, settings: dict) -> dict:
+        """Turn "home" into the launcher package of this phone."""
+        if settings.get("display_mode") != "virtual":
+            return settings
+        if settings.get("vd_app") == "home":
+            settings["vd_app"] = self.home_package
+            if self.home_package:
+                self._append_log(f"Home / Launcher app: {self.home_package}")
+            else:
+                self._append_log(
+                    "Home / Launcher package not known yet. Use Refresh app list."
+                )
+        if not settings.get("vd_app"):
+            self._append_log(
+                "No app chosen for the new display. The new screen can stay blank."
+            )
+            self.display_page.show_virtual_warning(True)
+        return settings
 
     def connect_device(self) -> None:
         self.connect_page.connect_button.click()
@@ -392,7 +468,9 @@ class MainWindow(QMainWindow):
         self.connect_page.set_connected(self._status_text)
         self.pill.set_state("connected", "Connected")
         self.config.values["last_serial"] = serial
+        self.display_page.show_virtual_warning(bool(self.device_sdk and self.device_sdk < 29))
         self._update_actions()
+        self.refresh_apps()
 
     def pair_device(self) -> None:
         dialog = PairDialog(self.connect_page.ip_edit.text().strip(), self)
@@ -429,8 +507,28 @@ class MainWindow(QMainWindow):
         LOG.info("%s", line)
         self.logs_page.append(line)
 
+    def _check_scrcpy_version(self) -> None:
+        """Log the bundled scrcpy version. A virtual display needs scrcpy 3.x."""
+        run_async(bundled_scrcpy_version, self._on_scrcpy_version,
+                  lambda message: LOG.warning("Version check failed: %s", message))
+
+    def _on_scrcpy_version(self, version: str) -> None:
+        self._append_log(f"Bundled scrcpy: {version or 'not found'}")
+        if not scrcpy_supports_virtual_display(version):
+            self.display_page.show_scrcpy_note(
+                "Virtual display options need scrcpy 3.0 or later. Update the "
+                "scrcpy files in the app folder."
+            )
+
     def _on_log_line(self, line: str) -> None:
         self._append_log(line)
+        low = line.lower()
+        if "cannot create launch intent" in low:
+            self.display_page.show_virtual_warning(True)
+            self._append_log(
+                "This app has no window that can open on a second display. "
+                "Choose another app, or use Mirror mode."
+            )
 
     def show_log(self) -> None:
         self._go_to(5)
@@ -443,7 +541,7 @@ class MainWindow(QMainWindow):
             self._status_text = "A session is already running."
             self.connect_page.status_label.setText(self._status_text)
             return
-        settings = self.collect_settings()
+        settings = self._resolve_virtual_app(self.collect_settings())
         width, height = resolve_size(settings)
         if settings.get("display_mode") == "virtual":
             error = validate_size(width, height)
@@ -478,13 +576,53 @@ class MainWindow(QMainWindow):
                 self._on_adb_error,
             )
             return
-        self._start_with(serial, settings)
+        self._start_session_with(serial, settings)
 
     def _start_after_info(self, serial: str, info: dict) -> None:
         self.device_sdk = int(info.get("sdk") or 0)
-        self._start_with(serial, self.collect_settings())
+        self._start_session_with(
+            serial, self._resolve_virtual_app(self.collect_settings())
+        )
+
+    def _start_session_with(self, serial: str, settings: dict) -> None:
+        """Add the mirror crop when the user asked for it, then start scrcpy."""
+        if settings.get("display_mode") != "mirror" or not settings.get("mirror_fill_crop"):
+            self._start_with(serial, settings)
+            return
+        run_async(
+            lambda: self.adb.physical_size(serial),
+            lambda size: self._on_mirror_crop_size(serial, settings, size),
+            lambda message: self._on_mirror_crop_error(serial, settings, message),
+        )
+
+    def _on_mirror_crop_size(self, serial: str, settings: dict, size) -> None:
+        width, height = size
+        native_w, native_h = native_size()
+        ratio = native_w / native_h if native_h else 16 / 10
+        crop = crop_for_fill(width, height, ratio)
+        if not crop:
+            text = (
+                "Cannot crop this phone screen to the window shape. "
+                "Mirror starts without the crop."
+            )
+            self._append_log(text)
+            QMessageBox.warning(self, APP_NAME, text)
+        else:
+            settings["mirror_crop"] = crop
+            self._append_log(
+                f"Fill screen crop: --crop={crop} (phone size {width}x{height})"
+            )
+        self._start_with(serial, settings)
+
+    def _on_mirror_crop_error(self, serial: str, settings: dict, message: str) -> None:
+        text = "Cannot read the phone screen size. Mirror starts without the crop."
+        self._append_log(f"{text} {message}")
+        QMessageBox.warning(self, APP_NAME, text)
+        self._start_with(serial, settings)
 
     def _start_with(self, serial: str, settings: dict) -> None:
+        self._session_virtual = settings.get("display_mode") == "virtual"
+        self.display_page.show_virtual_warning(False)
         try:
             self.runner.start(settings, serial, self.record_path)
         except RuntimeError as exc:
@@ -494,7 +632,8 @@ class MainWindow(QMainWindow):
         self.connect_page.status_label.setText(self._status_text)
 
     def _on_session_started(self, command: list[str]) -> None:
-        self._append_log(" ".join(command))
+        # The exact command line, so any problem can be read in the Logs page.
+        self._append_log(f"scrcpy: {command_line(command)}")
         self._status_text = "Session running."
         self.connect_page.status_label.setText(self._status_text)
         self.pill.set_state("live", "Live")
@@ -521,8 +660,15 @@ class MainWindow(QMainWindow):
                                 "Connected" if self.connected_serial else "Disconnected")
         elif code != 0:
             message = self.runner.last_exit_error(code)
+            if self._session_virtual:
+                message += (
+                    "\n\nThis phone or Android version may not support apps on a "
+                    "virtual display. Try Mirror mode."
+                )
+                self.display_page.show_virtual_warning(True)
             self._status_text = message
             self.pill.set_state("error", "Error")
+            self._append_log(message)
             QMessageBox.warning(self, APP_NAME, message)
             self.show_log()
         else:

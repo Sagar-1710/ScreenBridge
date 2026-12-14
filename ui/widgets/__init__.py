@@ -9,7 +9,7 @@ from ui.widgets.buttons import (
 )
 from ui.widgets.card import Card, Divider, hbox
 from ui.widgets.device_card import DeviceCard
-from ui.widgets.fields import ComboBox, LineEdit, SpinBox
+from ui.widgets.fields import ComboBox, LineEdit, SearchCombo, SpinBox
 from ui.widgets.page import Page
 from ui.widgets.segmented import SegmentedControl
 from ui.widgets.sidebar import Sidebar
@@ -24,6 +24,7 @@ __all__ = [
     "Divider",
     "LineEdit",
     "Page",
+    "SearchCombo",
     "SegmentedControl",
     "Sidebar",
     "SliderRow",

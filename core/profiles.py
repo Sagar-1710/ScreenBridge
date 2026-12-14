@@ -10,6 +10,16 @@ LOG = logging.getLogger(__name__)
 
 BUILTIN_PROFILES = {
     "Default": {},
+    "Full screen (virtual display)": {
+        "display_mode": "virtual",
+        "resolution_preset": "Native",
+        "resolution_kind": "native",
+        "vd_dpi": 240,
+        "fullscreen": True,
+        "borderless": True,
+        "always_on_top": False,
+        "mirror_limit": False,
+    },
     "Work": {
         "display_mode": "virtual",
         "resolution_preset": "Custom",
@@ -85,7 +95,17 @@ class ProfileStore:
 
     def get(self, name: str) -> dict:
         if name in BUILTIN_PROFILES:
-            return dict(BUILTIN_PROFILES[name])
+            values = dict(BUILTIN_PROFILES[name])
+            if values.get("resolution_preset") == "Native":
+                # The native size belongs to the PC that runs the app now.
+                from core.display import native_size
+
+                width, height = native_size()
+                values["resolution_width"] = width
+                values["resolution_height"] = height
+                values["custom_width"] = width
+                values["custom_height"] = height
+            return values
         profile = dict(self.user_profiles.get(name, {}))
         return {key: value for key, value in profile.items() if key in DEFAULTS}
 

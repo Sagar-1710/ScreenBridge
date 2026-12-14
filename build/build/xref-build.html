@@ -15,10 +15,11 @@
 
 <div class="node">
   <a name="main.py"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/main.py" type="text/plain"><tt>main.py</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/main.py" type="text/plain"><tt>main.py</tt></a>
 <span class="moduletype">Script</span>  <div class="import">
 imports:
-    <a href="#PyQt5.QtGui">PyQt5.QtGui</a>
+    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
+ &#8226;   <a href="#PyQt5.QtGui">PyQt5.QtGui</a>
  &#8226;   <a href="#PyQt5.QtSvg">PyQt5.QtSvg</a>
  &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
  &#8226;   <a href="#PyQt5.sip">PyQt5.sip</a>
@@ -180,6 +181,7 @@ imports:
  &#8226;   <a href="#sre_parse">sre_parse</a>
  &#8226;   <a href="#stat">stat</a>
  &#8226;   <a href="#sys">sys</a>
+ &#8226;   <a href="#time">time</a>
  &#8226;   <a href="#traceback">traceback</a>
  &#8226;   <a href="#types">types</a>
  &#8226;   <a href="#ui">ui</a>
@@ -312,6 +314,7 @@ imported by:
  &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
  &#8226;   <a href="#core.scrcpy_runner">core.scrcpy_runner</a>
  &#8226;   <a href="#core.tasks">core.tasks</a>
+ &#8226;   <a href="#main.py">main.py</a>
  &#8226;   <a href="#ui.dialogs">ui.dialogs</a>
  &#8226;   <a href="#ui.icons">ui.icons</a>
  &#8226;   <a href="#ui.main_window">ui.main_window</a>
@@ -2145,13 +2148,14 @@ imported by:
 
 <div class="node">
   <a name="core"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/core/__init__.py" type="text/plain"><tt>core</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/core/__init__.py" type="text/plain"><tt>core</tt></a>
 <span class="moduletype">Package</span>  <div class="import">
 imported by:
     <a href="#core.adb_manager">core.adb_manager</a>
  &#8226;   <a href="#core.config">core.config</a>
  &#8226;   <a href="#core.display">core.display</a>
  &#8226;   <a href="#core.paths">core.paths</a>
+ &#8226;   <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#core.profiles">core.profiles</a>
  &#8226;   <a href="#core.scrcpy_runner">core.scrcpy_runner</a>
  &#8226;   <a href="#core.tasks">core.tasks</a>
@@ -2162,15 +2166,15 @@ imported by:
 
 <div class="node">
   <a name="core.adb_manager"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/core/adb_manager.py" type="text/plain"><tt>core.adb_manager</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/core/adb_manager.py" type="text/plain"><tt>core.adb_manager</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#core">core</a>
  &#8226;   <a href="#core.paths">core.paths</a>
+ &#8226;   <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#logging">logging</a>
  &#8226;   <a href="#pathlib">pathlib</a>
  &#8226;   <a href="#re">re</a>
- &#8226;   <a href="#subprocess">subprocess</a>
 
   </div>
   <div class="import">
@@ -2183,7 +2187,7 @@ imported by:
 
 <div class="node">
   <a name="core.config"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/core/config.py" type="text/plain"><tt>core.config</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/core/config.py" type="text/plain"><tt>core.config</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#core">core</a>
@@ -2204,7 +2208,7 @@ imported by:
 
 <div class="node">
   <a name="core.display"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/core/display.py" type="text/plain"><tt>core.display</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/core/display.py" type="text/plain"><tt>core.display</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
@@ -2213,7 +2217,8 @@ imports:
   </div>
   <div class="import">
 imported by:
-    <a href="#core.scrcpy_runner">core.scrcpy_runner</a>
+    <a href="#core.profiles">core.profiles</a>
+ &#8226;   <a href="#core.scrcpy_runner">core.scrcpy_runner</a>
  &#8226;   <a href="#ui.main_window">ui.main_window</a>
  &#8226;   <a href="#ui.pages.display_page">ui.pages.display_page</a>
 
@@ -2223,7 +2228,7 @@ imported by:
 
 <div class="node">
   <a name="core.paths"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/core/paths.py" type="text/plain"><tt>core.paths</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/core/paths.py" type="text/plain"><tt>core.paths</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#core">core</a>
@@ -2251,12 +2256,35 @@ imported by:
 </div>
 
 <div class="node">
+  <a name="core.proc"></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/core/proc.py" type="text/plain"><tt>core.proc</tt></a>
+<span class="moduletype">SourceModule</span>  <div class="import">
+imports:
+    <a href="#core">core</a>
+ &#8226;   <a href="#logging">logging</a>
+ &#8226;   <a href="#pathlib">pathlib</a>
+ &#8226;   <a href="#subprocess">subprocess</a>
+ &#8226;   <a href="#sys">sys</a>
+
+  </div>
+  <div class="import">
+imported by:
+    <a href="#core.adb_manager">core.adb_manager</a>
+ &#8226;   <a href="#core.scrcpy_runner">core.scrcpy_runner</a>
+ &#8226;   <a href="#ui.main_window">ui.main_window</a>
+
+  </div>
+
+</div>
+
+<div class="node">
   <a name="core.profiles"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/core/profiles.py" type="text/plain"><tt>core.profiles</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/core/profiles.py" type="text/plain"><tt>core.profiles</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#core">core</a>
  &#8226;   <a href="#core.config">core.config</a>
+ &#8226;   <a href="#core.display">core.display</a>
  &#8226;   <a href="#core.paths">core.paths</a>
  &#8226;   <a href="#json">json</a>
  &#8226;   <a href="#logging">logging</a>
@@ -2273,15 +2301,17 @@ imported by:
 
 <div class="node">
   <a name="core.scrcpy_runner"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/core/scrcpy_runner.py" type="text/plain"><tt>core.scrcpy_runner</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/core/scrcpy_runner.py" type="text/plain"><tt>core.scrcpy_runner</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
  &#8226;   <a href="#core">core</a>
  &#8226;   <a href="#core.display">core.display</a>
  &#8226;   <a href="#core.paths">core.paths</a>
+ &#8226;   <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#logging">logging</a>
  &#8226;   <a href="#pathlib">pathlib</a>
+ &#8226;   <a href="#re">re</a>
 
   </div>
   <div class="import">
@@ -2294,7 +2324,7 @@ imported by:
 
 <div class="node">
   <a name="core.tasks"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/core/tasks.py" type="text/plain"><tt>core.tasks</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/core/tasks.py" type="text/plain"><tt>core.tasks</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -6757,6 +6787,7 @@ imports:
 imported by:
     <a href="#core.adb_manager">core.adb_manager</a>
  &#8226;   <a href="#core.config">core.config</a>
+ &#8226;   <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#core.profiles">core.profiles</a>
  &#8226;   <a href="#core.scrcpy_runner">core.scrcpy_runner</a>
  &#8226;   <a href="#core.tasks">core.tasks</a>
@@ -7145,6 +7176,7 @@ imported by:
     <a href="#core.adb_manager">core.adb_manager</a>
  &#8226;   <a href="#core.config">core.config</a>
  &#8226;   <a href="#core.paths">core.paths</a>
+ &#8226;   <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#core.scrcpy_runner">core.scrcpy_runner</a>
  &#8226;   <a href="#importlib.metadata">importlib.metadata</a>
  &#8226;   <a href="#importlib.resources._common">importlib.resources._common</a>
@@ -7458,6 +7490,7 @@ imported by:
  &#8226;   <a href="#argparse">argparse</a>
  &#8226;   <a href="#ast">ast</a>
  &#8226;   <a href="#core.adb_manager">core.adb_manager</a>
+ &#8226;   <a href="#core.scrcpy_runner">core.scrcpy_runner</a>
  &#8226;   <a href="#csv">csv</a>
  &#8226;   <a href="#dataclasses">dataclasses</a>
  &#8226;   <a href="#difflib">difflib</a>
@@ -8011,7 +8044,7 @@ imports:
   </div>
   <div class="import">
 imported by:
-    <a href="#core.adb_manager">core.adb_manager</a>
+    <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#os">os</a>
 
   </div>
@@ -8040,6 +8073,7 @@ imported by:
  &#8226;   <a href="#compression._common._streams">compression._common._streams</a>
  &#8226;   <a href="#contextlib">contextlib</a>
  &#8226;   <a href="#core.paths">core.paths</a>
+ &#8226;   <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#dataclasses">dataclasses</a>
  &#8226;   <a href="#decimal">decimal</a>
  &#8226;   <a href="#dis">dis</a>
@@ -8249,6 +8283,7 @@ imported by:
  &#8226;   <a href="#http.cookiejar">http.cookiejar</a>
  &#8226;   <a href="#logging">logging</a>
  &#8226;   <a href="#logging.handlers">logging.handlers</a>
+ &#8226;   <a href="#main.py">main.py</a>
  &#8226;   <a href="#queue">queue</a>
  &#8226;   <a href="#random">random</a>
  &#8226;   <a href="#ssl">ssl</a>
@@ -8452,7 +8487,7 @@ imported by:
 
 <div class="node">
   <a name="ui"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/__init__.py" type="text/plain"><tt>ui</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/__init__.py" type="text/plain"><tt>ui</tt></a>
 <span class="moduletype">Package</span>  <div class="import">
 imports:
     <a href="#ui.build_info">ui.build_info</a>
@@ -8485,7 +8520,7 @@ imported by:
 
 <div class="node">
   <a name="ui.build_info"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/build_info.py" type="text/plain"><tt>ui.build_info</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/build_info.py" type="text/plain"><tt>ui.build_info</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#ui">ui</a>
@@ -8503,7 +8538,7 @@ imported by:
 
 <div class="node">
   <a name="ui.dialogs"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/dialogs.py" type="text/plain"><tt>ui.dialogs</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/dialogs.py" type="text/plain"><tt>ui.dialogs</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8524,7 +8559,7 @@ imported by:
 
 <div class="node">
   <a name="ui.icons"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/icons.py" type="text/plain"><tt>ui.icons</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/icons.py" type="text/plain"><tt>ui.icons</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8548,7 +8583,7 @@ imported by:
 
 <div class="node">
   <a name="ui.main_window"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/main_window.py" type="text/plain"><tt>ui.main_window</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/main_window.py" type="text/plain"><tt>ui.main_window</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8558,6 +8593,7 @@ imports:
  &#8226;   <a href="#core.config">core.config</a>
  &#8226;   <a href="#core.display">core.display</a>
  &#8226;   <a href="#core.paths">core.paths</a>
+ &#8226;   <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#core.profiles">core.profiles</a>
  &#8226;   <a href="#core.scrcpy_runner">core.scrcpy_runner</a>
  &#8226;   <a href="#core.tasks">core.tasks</a>
@@ -8583,7 +8619,7 @@ imported by:
 
 <div class="node">
   <a name="ui.pages"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/pages/__init__.py" type="text/plain"><tt>ui.pages</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/pages/__init__.py" type="text/plain"><tt>ui.pages</tt></a>
 <span class="moduletype">Package</span>  <div class="import">
 imports:
     <a href="#ui">ui</a>
@@ -8613,7 +8649,7 @@ imported by:
 
 <div class="node">
   <a name="ui.pages.av_page"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/pages/av_page.py" type="text/plain"><tt>ui.pages.av_page</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/pages/av_page.py" type="text/plain"><tt>ui.pages.av_page</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8632,7 +8668,7 @@ imported by:
 
 <div class="node">
   <a name="ui.pages.connect_page"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/pages/connect_page.py" type="text/plain"><tt>ui.pages.connect_page</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/pages/connect_page.py" type="text/plain"><tt>ui.pages.connect_page</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8651,7 +8687,7 @@ imported by:
 
 <div class="node">
   <a name="ui.pages.control_page"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/pages/control_page.py" type="text/plain"><tt>ui.pages.control_page</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/pages/control_page.py" type="text/plain"><tt>ui.pages.control_page</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8670,7 +8706,7 @@ imported by:
 
 <div class="node">
   <a name="ui.pages.display_page"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/pages/display_page.py" type="text/plain"><tt>ui.pages.display_page</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/pages/display_page.py" type="text/plain"><tt>ui.pages.display_page</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8690,7 +8726,7 @@ imported by:
 
 <div class="node">
   <a name="ui.pages.logs_page"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/pages/logs_page.py" type="text/plain"><tt>ui.pages.logs_page</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/pages/logs_page.py" type="text/plain"><tt>ui.pages.logs_page</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8710,7 +8746,7 @@ imported by:
 
 <div class="node">
   <a name="ui.pages.profiles_page"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/pages/profiles_page.py" type="text/plain"><tt>ui.pages.profiles_page</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/pages/profiles_page.py" type="text/plain"><tt>ui.pages.profiles_page</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8730,7 +8766,7 @@ imported by:
 
 <div class="node">
   <a name="ui.pages.settings_page"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/pages/settings_page.py" type="text/plain"><tt>ui.pages.settings_page</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/pages/settings_page.py" type="text/plain"><tt>ui.pages.settings_page</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8753,7 +8789,7 @@ imported by:
 
 <div class="node">
   <a name="ui.prefs"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/prefs.py" type="text/plain"><tt>ui.prefs</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/prefs.py" type="text/plain"><tt>ui.prefs</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#core.paths">core.paths</a>
@@ -8774,7 +8810,7 @@ imported by:
 
 <div class="node">
   <a name="ui.theme"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/theme.py" type="text/plain"><tt>ui.theme</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/theme.py" type="text/plain"><tt>ui.theme</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8807,7 +8843,7 @@ imported by:
 
 <div class="node">
   <a name="ui.widgets"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/widgets/__init__.py" type="text/plain"><tt>ui.widgets</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/widgets/__init__.py" type="text/plain"><tt>ui.widgets</tt></a>
 <span class="moduletype">Package</span>  <div class="import">
 imports:
     <a href="#ui">ui</a>
@@ -8851,7 +8887,7 @@ imported by:
 
 <div class="node">
   <a name="ui.widgets.buttons"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/widgets/buttons.py" type="text/plain"><tt>ui.widgets.buttons</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/widgets/buttons.py" type="text/plain"><tt>ui.widgets.buttons</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8872,7 +8908,7 @@ imported by:
 
 <div class="node">
   <a name="ui.widgets.card"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/widgets/card.py" type="text/plain"><tt>ui.widgets.card</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/widgets/card.py" type="text/plain"><tt>ui.widgets.card</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8891,7 +8927,7 @@ imported by:
 
 <div class="node">
   <a name="ui.widgets.device_card"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/widgets/device_card.py" type="text/plain"><tt>ui.widgets.device_card</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/widgets/device_card.py" type="text/plain"><tt>ui.widgets.device_card</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8912,7 +8948,7 @@ imported by:
 
 <div class="node">
   <a name="ui.widgets.fields"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/widgets/fields.py" type="text/plain"><tt>ui.widgets.fields</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/widgets/fields.py" type="text/plain"><tt>ui.widgets.fields</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8930,7 +8966,7 @@ imported by:
 
 <div class="node">
   <a name="ui.widgets.page"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/widgets/page.py" type="text/plain"><tt>ui.widgets.page</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/widgets/page.py" type="text/plain"><tt>ui.widgets.page</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8948,7 +8984,7 @@ imported by:
 
 <div class="node">
   <a name="ui.widgets.segmented"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/widgets/segmented.py" type="text/plain"><tt>ui.widgets.segmented</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/widgets/segmented.py" type="text/plain"><tt>ui.widgets.segmented</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8966,7 +9002,7 @@ imported by:
 
 <div class="node">
   <a name="ui.widgets.sidebar"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/widgets/sidebar.py" type="text/plain"><tt>ui.widgets.sidebar</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/widgets/sidebar.py" type="text/plain"><tt>ui.widgets.sidebar</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -8989,7 +9025,7 @@ imported by:
 
 <div class="node">
   <a name="ui.widgets.slider_row"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/widgets/slider_row.py" type="text/plain"><tt>ui.widgets.slider_row</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/widgets/slider_row.py" type="text/plain"><tt>ui.widgets.slider_row</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -9008,7 +9044,7 @@ imported by:
 
 <div class="node">
   <a name="ui.widgets.status_pill"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/widgets/status_pill.py" type="text/plain"><tt>ui.widgets.status_pill</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/widgets/status_pill.py" type="text/plain"><tt>ui.widgets.status_pill</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
@@ -9028,7 +9064,7 @@ imported by:
 
 <div class="node">
   <a name="ui.widgets.switch"></a>
-  <a target="code" href="///D:/Projects/ScreenBridge/ui/widgets/switch.py" type="text/plain"><tt>ui.widgets.switch</tt></a>
+  <a target="code" href="///D:/Projects/ScreenBridge%20-%20Copy/ui/widgets/switch.py" type="text/plain"><tt>ui.widgets.switch</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
 imports:
     <a href="#PyQt5.QtCore">PyQt5.QtCore</a>

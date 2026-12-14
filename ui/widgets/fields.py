@@ -1,7 +1,13 @@
 """Rounded input widgets used by the pages."""
 
 from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QComboBox, QLineEdit, QSizePolicy, QSpinBox
+from PyQt5.QtWidgets import (
+    QComboBox,
+    QCompleter,
+    QLineEdit,
+    QSizePolicy,
+    QSpinBox,
+)
 
 
 class ComboBox(QComboBox):
@@ -25,6 +31,22 @@ class ComboBox(QComboBox):
         index = self.findData(data)
         if index >= 0:
             self.setCurrentIndex(index)
+
+
+class SearchCombo(ComboBox):
+    """A combo box you can type in, with a case-insensitive search."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setEditable(True)
+        self.setInsertPolicy(QComboBox.NoInsert)
+        self.setMaxVisibleItems(16)
+        self.lineEdit().setPlaceholderText("Search an app")
+        completer = self.completer()
+        if completer is not None:
+            completer.setCompletionMode(QCompleter.PopupCompletion)
+            completer.setFilterMode(Qt.MatchContains)
+            completer.setCaseSensitivity(Qt.CaseInsensitive)
 
 
 class SpinBox(QSpinBox):
