@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+installer_output/
+.freebuff/
+.freebuff_bak/
