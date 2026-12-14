@@ -176,6 +176,26 @@ def system_prefers_dark() -> bool:
         return True
 
 
+def retint(widget) -> None:
+    """Draw the icons again in the colours of the current theme.
+
+    Icons are pixmaps, so a new stylesheet does not change them. No widget
+    is rebuilt: the theme change only recolours what is already there.
+    """
+    from PyQt5.QtWidgets import QAbstractButton
+
+    for button in widget.findChildren(QAbstractButton):
+        name = button.property("iconName")
+        if not name:
+            continue
+        size = int(button.property("iconPixels") or 16)
+        if button.property("iconNav"):
+            button.setIcon(icons.nav_icon(str(name), size))
+        else:
+            role = str(button.property("iconRole") or "text")
+            button.setIcon(icons.icon(str(name), color(role), size))
+
+
 def repolish(widget) -> None:
     """Re-apply the stylesheet after a dynamic property changed."""
     widget.style().unpolish(widget)

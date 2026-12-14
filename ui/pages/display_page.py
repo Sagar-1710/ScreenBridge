@@ -14,11 +14,14 @@ from ui.widgets import (
     Card,
     ComboBox,
     Page,
+    SearchCombo,
     SegmentedControl,
     SpinBox,
     ToggleRow,
     secondary_button,
 )
+
+DPI_PRESETS = [("160", 160), ("240", 240), ("320", 320), ("420", 420)]
 
 ASPECT_NOTES = {
     "Original": "The chosen resolution is used unchanged.",
@@ -35,6 +38,7 @@ ASPECT_NOTES = {
 class DisplayPage(Page):
     savePresetRequested = pyqtSignal()
     deletePresetRequested = pyqtSignal()
+    refreshAppsRequested = pyqtSignal()
     changed = pyqtSignal()
 
     def __init__(self, parent=None):
@@ -46,6 +50,8 @@ class DisplayPage(Page):
         self._native = native_size()
         self._updating = False
         self._custom_resolutions: list[dict] = []
+        self._wanted_app = ""
+        self._apps_loaded = False
         self._ratio = self._native[0] / self._native[1] if self._native[1] else 16 / 9
 
         # -- Display mode --------------------------------------------
@@ -80,6 +86,73 @@ class DisplayPage(Page):
         mode_card.add(self.mirror_limit)
         mode_card.add_row(self.mirror_spin, None)
         self.add(mode_card)
+
+        # -- Virtual display ------------------------------------------
+        self.vd_card = Card(
+            "Virtual display apps",
+            "The new screen starts empty. Choose the app that opens on it.",
+        )
+        app_label = QLabel("Launch app")
+        app_label.setObjectName("FieldLabel")
+        self.vd_app = SearchCombo()
+        self.vd_app.setMinimumWidth(300)
+        self.vd_app.setToolTip(
+            "Search the apps on the phone. The choice becomes --start-app."
+        )
+        self.app_refresh = secondary_button(
+            "Refresh app list", "refresh", "Read the app list from the phone again."
+        )
+        self.vd_card.add_row(app_label, self.vd_app, self.app_refresh,
+                             stretch_last=False)
+
+        self.app_status = QLabel("Connect a phone to load the apps.")
+        self.app_status.setObjectName("Helper")
+        self.app_status.setWordWrap(True)
+        self.vd_card.add(self.app_status)
+
+        self.system_apps = ToggleRow(
+            "Show system apps", "Include the apps that come with the phone.", False
+        )
+        self.vd_card.add(self.system_apps)
+
+        dpi_label = QLabel("DPI")
+        dpi_label.setObjectName("FieldLabel")
+        self.vd_dpi = SpinBox()
+        self.vd_dpi.setRange(120, 640)
+        self.vd_dpi.setSingleStep(20)
+        self.vd_dpi.setValue(240)
+        self.vd_dpi.setSuffix(" dpi")
+        self.vd_dpi.setMinimumWidth(112)
+        self.vd_dpi.setToolTip(
+            "Density of the new display. 240 is the default."
+        )
+        self.vd_dpi_preset = SegmentedControl(DPI_PRESETS)
+        self.vd_dpi_preset.setMinimumWidth(250)
+        self.vd_card.add_row(dpi_label, self.vd_dpi, self.vd_dpi_preset,
+                             stretch_last=False)
+
+        self.vd_decorations = ToggleRow(
+            "System decorations",
+            "Show the status bar and the navigation bar on the new display.",
+            False,
+        )
+        self.vd_keep = ToggleRow(
+            "Keep apps running after the window closes",
+            "The apps stay open on the phone when you stop the session.",
+            False,
+        )
+        self.vd_card.add(self.vd_decorations)
+        self.vd_card.add(self.vd_keep)
+
+        self.vd_warning = QLabel(
+            "This phone or Android version may not support apps on a virtual "
+            "display. Try Mirror mode."
+        )
+        self.vd_warning.setObjectName("Error")
+        self.vd_warning.setWordWrap(True)
+        self.vd_warning.setVisible(False)
+        self.vd_card.add(self.vd_warning)
+        self.add(self.vd_card)
 
         # -- Resolution ----------------------------------------------
         size_card = Card("Resolution", "Size of the video that the phone sends.")
@@ -161,6 +234,13 @@ class DisplayPage(Page):
         self.delete_preset_button.clicked.connect(self.deletePresetRequested)
         for row in (self.fullscreen, self.on_top, self.borderless):
             row.toggled.connect(self.changed)
+        self.app_refresh.clicked.connect(self.refreshAppsRequested)
+        self.vd_app.currentIndexChanged.connect(self._on_app_changed)
+        self.system_apps.toggled.connect(self._on_system_apps)
+        self.vd_dpi.valueChanged.connect(self._on_dpi_changed)
+        self.vd_dpi_preset.changed.connect(self._on_dpi_preset)
+        self.vd_decorations.toggled.connect(self.changed)
+        self.vd_keep.toggled.connect(self.changed)
         self._on_mode_changed()
 
     # -- presets ------------------------------------------------------
@@ -278,7 +358,91 @@ class DisplayPage(Page):
         mirror = self.mode.currentData() == "mirror"
         self.mirror_limit.setEnabled(mirror)
         self.mirror_spin.setEnabled(mirror and self.mirror_limit.isChecked())
+        self.mode_note.setVisible(not mirror)
+        self.vd_card.setVisible(not mirror)
         self.changed.emit()
+
+    # -- virtual display apps ------------------------------------------
+    def _on_app_changed(self, _index: int) -> None:
+        if self._updating:
+            return
+        self._wanted_app = self.app_value()
+        self.changed.emit()
+
+    def _on_system_apps(self, _checked: bool) -> None:
+        self.refreshAppsRequested.emit()
+        self.changed.emit()
+
+    def _on_dpi_changed(self, value: int) -> None:
+        if self._updating:
+            return
+        self._sync_dpi_preset(value)
+        self.changed.emit()
+
+    def _on_dpi_preset(self, index: int) -> None:
+        data = self.vd_dpi_preset.buttonAt(index).property("segmentData")
+        self.vd_dpi.setValue(int(data))
+
+    def _sync_dpi_preset(self, value: int) -> None:
+        for index in range(self.vd_dpi_preset.count()):
+            data = self.vd_dpi_preset.buttonAt(index).property("segmentData")
+            if int(data) == int(value):
+                self.vd_dpi_preset.setCurrentIndex(index)
+                return
+
+    def app_value(self) -> str:
+        """The package of the chosen app, "home", or an empty string."""
+        index = self.vd_app.currentIndex()
+        if index >= 0:
+            data = self.vd_app.itemData(index)
+            if data:
+                return str(data)
+        text = self.vd_app.currentText().strip()
+        return text if "." in text and " " not in text else ""
+
+    def current_app_label(self) -> str:
+        index = self.vd_app.currentIndex()
+        return self.vd_app.itemText(index) if index >= 0 else ""
+
+    def set_apps_loading(self, loading: bool) -> None:
+        self.app_refresh.setEnabled(not loading)
+        self.vd_app.setEnabled(not loading)
+        if loading:
+            self.app_status.setText("Loading the app list...")
+
+    def set_apps(self, apps: list[dict], error: str = "") -> None:
+        """Fill the app list. Each item is {"package": ..., "label": ...}."""
+        self._updating = True
+        self.vd_app.clear()
+        self.vd_app.addItem("Home / Launcher", "home")
+        for item in apps:
+            package = str(item.get("package") or "")
+            label = str(item.get("label") or "")
+            if not package:
+                continue
+            text = f"{label}  -  {package}" if label else package
+            self.vd_app.addItem(text, package)
+        self._updating = False
+        self._apps_loaded = True
+        self._select_app(self._wanted_app)
+        count = len(apps)
+        if error:
+            self.app_status.setText(error)
+        elif count:
+            self.app_status.setText(f"{count} apps loaded. Choose one for the new screen.")
+        else:
+            self.app_status.setText("No apps found on the phone. Tap Refresh app list.")
+
+    def _select_app(self, package: str) -> None:
+        index = self.vd_app.findData(package) if package else 0
+        if index < 0:
+            index = 0
+        self._updating = True
+        self.vd_app.setCurrentIndex(index)
+        self._updating = False
+
+    def show_virtual_warning(self, show: bool) -> None:
+        self.vd_warning.setVisible(bool(show))
 
     def set_mode(self, mode: str) -> None:
         self.mode.setCurrentIndex(1 if mode == "mirror" else 0)
@@ -303,6 +467,12 @@ class DisplayPage(Page):
             "fullscreen": self.fullscreen.isChecked(),
             "always_on_top": self.on_top.isChecked(),
             "borderless": self.borderless.isChecked(),
+            "vd_app": self.app_value(),
+            "vd_app_label": self.current_app_label(),
+            "vd_dpi": self.vd_dpi.value(),
+            "vd_system_decorations": self.vd_decorations.isChecked(),
+            "vd_keep_content": self.vd_keep.isChecked(),
+            "vd_show_system_apps": self.system_apps.isChecked(),
         }
 
     def set_values(self, values: dict) -> None:
@@ -316,6 +486,14 @@ class DisplayPage(Page):
         self.fullscreen.setChecked(bool(values.get("fullscreen")))
         self.on_top.setChecked(bool(values.get("always_on_top")))
         self.borderless.setChecked(bool(values.get("borderless")))
+        self.vd_dpi.setValue(int(values.get("vd_dpi") or 240))
+        self._sync_dpi_preset(self.vd_dpi.value())
+        self.system_apps.setChecked(bool(values.get("vd_show_system_apps")))
+        self.vd_decorations.setChecked(bool(values.get("vd_system_decorations")))
+        self.vd_keep.setChecked(bool(values.get("vd_keep_content")))
+        self._wanted_app = str(values.get("vd_app") or "")
+        if self._apps_loaded:
+            self._select_app(self._wanted_app)
         self.mode.setCurrentIndex(
             0 if values.get("display_mode", "virtual") != "mirror" else 1
         )

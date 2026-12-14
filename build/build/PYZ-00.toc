@@ -96,6 +96,7 @@
   ('core.config', 'D:\\Projects\\ScreenBridge\\core\\config.py', 'PYMODULE'),
   ('core.display', 'D:\\Projects\\ScreenBridge\\core\\display.py', 'PYMODULE'),
   ('core.paths', 'D:\\Projects\\ScreenBridge\\core\\paths.py', 'PYMODULE'),
+  ('core.proc', 'D:\\Projects\\ScreenBridge\\core\\proc.py', 'PYMODULE'),
   ('core.profiles',
    'D:\\Projects\\ScreenBridge\\core\\profiles.py',
    'PYMODULE'),

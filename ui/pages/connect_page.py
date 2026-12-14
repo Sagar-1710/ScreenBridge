@@ -55,9 +55,11 @@ class ConnectPage(Page):
 
         # -- Device list ---------------------------------------------
         self.devices_card = Card("Devices", "Phones that the bundled adb can see.")
-        refresh = secondary_button("Refresh", "refresh", "Search for devices again (F5).")
-        refresh.clicked.connect(self.refreshRequested)
-        self.devices_card.add_action(refresh)
+        self.refresh_button = secondary_button(
+            "Refresh", "refresh", "Search for devices again (F5)."
+        )
+        self.refresh_button.clicked.connect(self.refreshRequested)
+        self.devices_card.add_action(self.refresh_button)
 
         self._device_holder = QWidget()
         self._device_layout = QVBoxLayout(self._device_holder)
@@ -106,7 +108,6 @@ class ConnectPage(Page):
         self.add_stretch()
 
         # -- Signals -------------------------------------------------
-        self.refreshRequested.connect(self.refreshRequested)
         self.mode.changed.connect(self._on_mode_changed)
         self.connect_button.clicked.connect(self._emit_connect)
         self.disconnect_button.clicked.connect(self.disconnectRequested)
@@ -114,6 +115,11 @@ class ConnectPage(Page):
         self._update_mode()
 
     # ------------------------------------------------------------------
+    def set_refreshing(self, refreshing: bool) -> None:
+        """Disable the Refresh button while adb is busy."""
+        self.refresh_button.setEnabled(not refreshing)
+        self.refresh_button.setText("Searching..." if refreshing else "Refresh")
+
     def _emit_connect(self) -> None:
         serial = self.current_serial()
         self.connectRequested.emit(

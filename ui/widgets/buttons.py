@@ -6,10 +6,15 @@ from PyQt5.QtWidgets import QPushButton
 from ui import icons, theme
 
 
-def _with_icon(button: QPushButton, name: str, color: str | None = None) -> QPushButton:
-    color = color or theme.color("text")
+def _with_icon(button: QPushButton, name: str, color: str | None = None,
+               role: str = "text") -> QPushButton:
+    color = color or theme.color(role)
     button.setIcon(icons.icon(name, color, 16))
     button.setIconSize(QSize(16, 16))
+    # Stored so that a theme change can colour the icon again.
+    button.setProperty("iconName", name)
+    button.setProperty("iconRole", role)
+    button.setProperty("iconPixels", 16)
     return button
 
 
@@ -18,7 +23,7 @@ def primary_button(text: str, icon_name: str = "", tooltip: str = "") -> QPushBu
     button.setObjectName("Primary")
     button.setCursor(Qt.PointingHandCursor)
     if icon_name:
-        _with_icon(button, icon_name, theme.color("on_accent"))
+        _with_icon(button, icon_name, theme.color("on_accent"), "on_accent")
     if tooltip:
         button.setToolTip(tooltip)
     return button
@@ -46,6 +51,9 @@ def icon_button(icon_name: str, tooltip: str = "", color: str | None = None) -> 
     button.setCursor(Qt.PointingHandCursor)
     button.setIcon(icons.icon(icon_name, color or theme.color("text2"), 17))
     button.setIconSize(QSize(17, 17))
+    button.setProperty("iconName", icon_name)
+    button.setProperty("iconRole", "text2")
+    button.setProperty("iconPixels", 17)
     button.setFixedSize(34, 34)
     if tooltip:
         button.setToolTip(tooltip)
@@ -57,7 +65,7 @@ def ghost_button(text: str, icon_name: str = "", tooltip: str = "") -> QPushButt
     button.setObjectName("Ghost")
     button.setCursor(Qt.PointingHandCursor)
     if icon_name:
-        _with_icon(button, icon_name, theme.color("text2"))
+        _with_icon(button, icon_name, theme.color("text2"), "text2")
     if tooltip:
         button.setToolTip(tooltip)
     return button

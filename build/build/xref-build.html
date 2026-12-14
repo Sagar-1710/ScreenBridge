@@ -18,7 +18,8 @@
   <a target="code" href="///D:/Projects/ScreenBridge/main.py" type="text/plain"><tt>main.py</tt></a>
 <span class="moduletype">Script</span>  <div class="import">
 imports:
-    <a href="#PyQt5.QtGui">PyQt5.QtGui</a>
+    <a href="#PyQt5.QtCore">PyQt5.QtCore</a>
+ &#8226;   <a href="#PyQt5.QtGui">PyQt5.QtGui</a>
  &#8226;   <a href="#PyQt5.QtSvg">PyQt5.QtSvg</a>
  &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
  &#8226;   <a href="#PyQt5.sip">PyQt5.sip</a>
@@ -180,6 +181,7 @@ imports:
  &#8226;   <a href="#sre_parse">sre_parse</a>
  &#8226;   <a href="#stat">stat</a>
  &#8226;   <a href="#sys">sys</a>
+ &#8226;   <a href="#time">time</a>
  &#8226;   <a href="#traceback">traceback</a>
  &#8226;   <a href="#types">types</a>
  &#8226;   <a href="#ui">ui</a>
@@ -312,6 +314,7 @@ imported by:
  &#8226;   <a href="#PyQt5.QtWidgets">PyQt5.QtWidgets</a>
  &#8226;   <a href="#core.scrcpy_runner">core.scrcpy_runner</a>
  &#8226;   <a href="#core.tasks">core.tasks</a>
+ &#8226;   <a href="#main.py">main.py</a>
  &#8226;   <a href="#ui.dialogs">ui.dialogs</a>
  &#8226;   <a href="#ui.icons">ui.icons</a>
  &#8226;   <a href="#ui.main_window">ui.main_window</a>
@@ -2152,6 +2155,7 @@ imported by:
  &#8226;   <a href="#core.config">core.config</a>
  &#8226;   <a href="#core.display">core.display</a>
  &#8226;   <a href="#core.paths">core.paths</a>
+ &#8226;   <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#core.profiles">core.profiles</a>
  &#8226;   <a href="#core.scrcpy_runner">core.scrcpy_runner</a>
  &#8226;   <a href="#core.tasks">core.tasks</a>
@@ -2167,10 +2171,10 @@ imported by:
 imports:
     <a href="#core">core</a>
  &#8226;   <a href="#core.paths">core.paths</a>
+ &#8226;   <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#logging">logging</a>
  &#8226;   <a href="#pathlib">pathlib</a>
  &#8226;   <a href="#re">re</a>
- &#8226;   <a href="#subprocess">subprocess</a>
 
   </div>
   <div class="import">
@@ -2251,6 +2255,28 @@ imported by:
 </div>
 
 <div class="node">
+  <a name="core.proc"></a>
+  <a target="code" href="///D:/Projects/ScreenBridge/core/proc.py" type="text/plain"><tt>core.proc</tt></a>
+<span class="moduletype">SourceModule</span>  <div class="import">
+imports:
+    <a href="#core">core</a>
+ &#8226;   <a href="#logging">logging</a>
+ &#8226;   <a href="#pathlib">pathlib</a>
+ &#8226;   <a href="#subprocess">subprocess</a>
+ &#8226;   <a href="#sys">sys</a>
+
+  </div>
+  <div class="import">
+imported by:
+    <a href="#core.adb_manager">core.adb_manager</a>
+ &#8226;   <a href="#core.scrcpy_runner">core.scrcpy_runner</a>
+ &#8226;   <a href="#ui.main_window">ui.main_window</a>
+
+  </div>
+
+</div>
+
+<div class="node">
   <a name="core.profiles"></a>
   <a target="code" href="///D:/Projects/ScreenBridge/core/profiles.py" type="text/plain"><tt>core.profiles</tt></a>
 <span class="moduletype">SourceModule</span>  <div class="import">
@@ -2280,6 +2306,7 @@ imports:
  &#8226;   <a href="#core">core</a>
  &#8226;   <a href="#core.display">core.display</a>
  &#8226;   <a href="#core.paths">core.paths</a>
+ &#8226;   <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#logging">logging</a>
  &#8226;   <a href="#pathlib">pathlib</a>
 
@@ -6757,6 +6784,7 @@ imports:
 imported by:
     <a href="#core.adb_manager">core.adb_manager</a>
  &#8226;   <a href="#core.config">core.config</a>
+ &#8226;   <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#core.profiles">core.profiles</a>
  &#8226;   <a href="#core.scrcpy_runner">core.scrcpy_runner</a>
  &#8226;   <a href="#core.tasks">core.tasks</a>
@@ -7145,6 +7173,7 @@ imported by:
     <a href="#core.adb_manager">core.adb_manager</a>
  &#8226;   <a href="#core.config">core.config</a>
  &#8226;   <a href="#core.paths">core.paths</a>
+ &#8226;   <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#core.scrcpy_runner">core.scrcpy_runner</a>
  &#8226;   <a href="#importlib.metadata">importlib.metadata</a>
  &#8226;   <a href="#importlib.resources._common">importlib.resources._common</a>
@@ -8011,7 +8040,7 @@ imports:
   </div>
   <div class="import">
 imported by:
-    <a href="#core.adb_manager">core.adb_manager</a>
+    <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#os">os</a>
 
   </div>
@@ -8040,6 +8069,7 @@ imported by:
  &#8226;   <a href="#compression._common._streams">compression._common._streams</a>
  &#8226;   <a href="#contextlib">contextlib</a>
  &#8226;   <a href="#core.paths">core.paths</a>
+ &#8226;   <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#dataclasses">dataclasses</a>
  &#8226;   <a href="#decimal">decimal</a>
  &#8226;   <a href="#dis">dis</a>
@@ -8249,6 +8279,7 @@ imported by:
  &#8226;   <a href="#http.cookiejar">http.cookiejar</a>
  &#8226;   <a href="#logging">logging</a>
  &#8226;   <a href="#logging.handlers">logging.handlers</a>
+ &#8226;   <a href="#main.py">main.py</a>
  &#8226;   <a href="#queue">queue</a>
  &#8226;   <a href="#random">random</a>
  &#8226;   <a href="#ssl">ssl</a>
@@ -8558,6 +8589,7 @@ imports:
  &#8226;   <a href="#core.config">core.config</a>
  &#8226;   <a href="#core.display">core.display</a>
  &#8226;   <a href="#core.paths">core.paths</a>
+ &#8226;   <a href="#core.proc">core.proc</a>
  &#8226;   <a href="#core.profiles">core.profiles</a>
  &#8226;   <a href="#core.scrcpy_runner">core.scrcpy_runner</a>
  &#8226;   <a href="#core.tasks">core.tasks</a>

@@ -7,6 +7,7 @@ from PyQt5.QtCore import QObject, QProcess, QProcessEnvironment, pyqtSignal
 
 from core.display import fit_ratio, validate_size
 from core.paths import scrcpy_exe
+from core.proc import hide_qprocess
 
 LOG = logging.getLogger(__name__)
 
@@ -34,8 +35,21 @@ def build_command(settings: dict, serial: str = "", record_path: str = "") -> li
 
     mode = settings.get("display_mode", "virtual")
     width, height = resolve_size(settings)
-    if mode == "virtual" and width and height:
-        args.append(f"--new-display={width}x{height}")
+    if mode == "virtual":
+        # The density belongs to the new display, so it goes in the same option.
+        dpi = max(120, min(640, int(settings.get("vd_dpi") or 240)))
+        if width and height:
+            args.append(f"--new-display={width}x{height}/{dpi}")
+        else:
+            args.append(f"--new-display=/{dpi}")
+        # A new display starts empty: an app must be started on it.
+        package = str(settings.get("vd_app") or "")
+        if package and package != "home":
+            args.append(f"--start-app={package}")
+        if not settings.get("vd_system_decorations", True):
+            args.append("--no-vd-system-decorations")
+        if settings.get("vd_keep_content", False):
+            args.append("--no-vd-destroy-content")
     elif mode == "mirror" and settings.get("mirror_limit"):
         args.append(f"--max-size={int(settings.get('mirror_max_size') or 1024)}")
 
@@ -125,6 +139,8 @@ class ScrcpyRunner(QObject):
         env.insert("ADB", str(exe.parent / "adb.exe"))
         process.setProcessEnvironment(env)
         process.setProcessChannelMode(QProcess.MergedChannels)
+        # scrcpy is a console program: keep its console window hidden.
+        hide_qprocess(process)
         process.readyReadStandardOutput.connect(self._read_output)
         process.finished.connect(self._on_finished)
         process.errorOccurred.connect(self._on_error)
