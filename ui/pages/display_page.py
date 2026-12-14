@@ -1,0 +1,349 @@
+"""Display page: resolution, aspect ratio, display mode and window options."""
+
+from PyQt5.QtCore import pyqtSignal
+from PyQt5.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+
+from core.display import (
+    ASPECT_RATIOS,
+    MAX_SIZE,
+    MIN_SIZE,
+    RESOLUTION_PRESETS,
+    native_size,
+)
+from ui.widgets import (
+    Card,
+    ComboBox,
+    Page,
+    SegmentedControl,
+    SpinBox,
+    ToggleRow,
+    secondary_button,
+)
+
+ASPECT_NOTES = {
+    "Original": "The chosen resolution is used unchanged.",
+    "16:9": "The resolution is fitted to 16:9.",
+    "16:10": "The resolution is fitted to 16:10.",
+    "21:9": "The resolution is fitted to 21:9.",
+    "4:3": "The resolution is fitted to 4:3.",
+    "Fit to window": "The video stays visible when the window is resized.",
+    "Fill": "The window can be resized to any shape.",
+    "Stretch": "The window can be resized to any shape.",
+}
+
+
+class DisplayPage(Page):
+    savePresetRequested = pyqtSignal()
+    deletePresetRequested = pyqtSignal()
+    changed = pyqtSignal()
+
+    def __init__(self, parent=None):
+        super().__init__(
+            "Display",
+            "Choose the size and shape of the phone window.",
+            parent,
+        )
+        self._native = native_size()
+        self._updating = False
+        self._custom_resolutions: list[dict] = []
+        self._ratio = self._native[0] / self._native[1] if self._native[1] else 16 / 9
+
+        # -- Display mode --------------------------------------------
+        mode_card = Card(
+            "Display mode",
+            "Virtual display makes a second screen on the phone. The phone screen "
+            "stays free.",
+        )
+        self.mode = SegmentedControl(
+            [("Virtual display", "virtual"), ("Mirror", "mirror")]
+        )
+        self.mode.setMinimumWidth(240)
+        mode_card.add_row(self.mode, None)
+        self.mode_note = QLabel(
+            "Apps without second display support stay on the phone. Use Mirror then."
+        )
+        self.mode_note.setObjectName("Helper")
+        self.mode_note.setWordWrap(True)
+        mode_card.add(self.mode_note)
+
+        self.mirror_limit = ToggleRow(
+            "Limit the mirrored size",
+            "Mirror mode only. Makes the video smaller and faster.",
+            checked=True,
+        )
+        self.mirror_spin = SpinBox()
+        self.mirror_spin.setRange(320, 4096)
+        self.mirror_spin.setSingleStep(64)
+        self.mirror_spin.setValue(1024)
+        self.mirror_spin.setSuffix(" px")
+        self.mirror_spin.setToolTip("Longest side of the mirrored video, in pixels.")
+        mode_card.add(self.mirror_limit)
+        mode_card.add_row(self.mirror_spin, None)
+        self.add(mode_card)
+
+        # -- Resolution ----------------------------------------------
+        size_card = Card("Resolution", "Size of the video that the phone sends.")
+        self.preset_combo = ComboBox()
+        self.preset_combo.setMinimumWidth(240)
+        self.preset_combo.setToolTip("Size of the phone window content.")
+        size_card.add_row(self.preset_combo, None, stretch_last=False)
+
+        width_label = QLabel("Width")
+        width_label.setObjectName("FieldLabel")
+        height_label = QLabel("Height")
+        height_label.setObjectName("FieldLabel")
+        self.width_spin = SpinBox()
+        self.width_spin.setRange(MIN_SIZE, MAX_SIZE)
+        self.width_spin.setSingleStep(80)
+        self.width_spin.setValue(1920)
+        self.width_spin.setToolTip("Custom width in pixels. Range 320 to 7680.")
+        self.height_spin = SpinBox()
+        self.height_spin.setRange(MIN_SIZE, MAX_SIZE)
+        self.height_spin.setSingleStep(80)
+        self.height_spin.setValue(1080)
+        self.height_spin.setToolTip("Custom height in pixels. Range 320 to 7680.")
+        size_card.add_row(
+            width_label, self.width_spin, height_label, self.height_spin,
+            None, stretch_last=False,
+        )
+
+        self.lock_aspect = ToggleRow(
+            "Lock aspect ratio", "Keep the width and height in the same ratio.", True
+        )
+        size_card.add(self.lock_aspect)
+
+        self.save_preset_button = secondary_button(
+            "Save preset", "plus", "Save the current width and height as a preset."
+        )
+        self.delete_preset_button = secondary_button(
+            "Delete preset", "trash", "Delete the selected saved preset."
+        )
+        size_card.add_row(None, self.save_preset_button, self.delete_preset_button,
+                          stretch_last=False)
+        self.add(size_card)
+
+        # -- Aspect ratio --------------------------------------------
+        aspect_card = Card("Aspect ratio", "How the video is fitted.")
+        self.aspect_combo = ComboBox()
+        self.aspect_combo.set_items(ASPECT_RATIOS)
+        self.aspect_combo.setMinimumWidth(200)
+        self.aspect_combo.setToolTip(
+            "Original keeps the phone ratio. Fill and Stretch unlock the window size."
+        )
+        self.aspect_hint = QLabel(ASPECT_NOTES["Original"])
+        self.aspect_hint.setObjectName("Helper")
+        self.aspect_hint.setWordWrap(True)
+        aspect_card.add_row(self.aspect_combo, None, stretch_last=False)
+        aspect_card.add(self.aspect_hint)
+        self.add(aspect_card)
+
+        # -- Window --------------------------------------------------
+        window_card = Card("Window", "How the phone window opens.")
+        self.fullscreen = ToggleRow("Start in fullscreen", "Open the phone window fullscreen.")
+        self.on_top = ToggleRow("Always on top", "Keep the phone window above other windows.")
+        self.borderless = ToggleRow("Borderless window", "Remove the title bar and border.")
+        for row in (self.fullscreen, self.on_top, self.borderless):
+            window_card.add(row)
+        self.add(window_card)
+        self.add_stretch()
+
+        self.rebuild_presets([])
+
+        # -- Signals -------------------------------------------------
+        self.preset_combo.currentIndexChanged.connect(self._on_preset_changed)
+        self.width_spin.valueChanged.connect(self._on_width_changed)
+        self.height_spin.valueChanged.connect(self._on_height_changed)
+        self.lock_aspect.toggled.connect(self._on_lock_toggled)
+        self.aspect_combo.currentTextChanged.connect(self._on_aspect_changed)
+        self.mode.changed.connect(self._on_mode_changed)
+        self.mirror_limit.toggled.connect(self._on_mode_changed)
+        self.save_preset_button.clicked.connect(self.savePresetRequested)
+        self.delete_preset_button.clicked.connect(self.deletePresetRequested)
+        for row in (self.fullscreen, self.on_top, self.borderless):
+            row.toggled.connect(self.changed)
+        self._on_mode_changed()
+
+    # -- presets ------------------------------------------------------
+    def rebuild_presets(self, custom_resolutions: list[dict], select: str = "") -> None:
+        self._custom_resolutions = list(custom_resolutions)
+        self._updating = True
+        self.preset_combo.clear()
+        self.preset_combo.addItem(
+            f"Native ({self._native[0]}x{self._native[1]})",
+            {"kind": "native", "width": self._native[0], "height": self._native[1]},
+        )
+        for width, height in RESOLUTION_PRESETS:
+            self.preset_combo.addItem(
+                f"{width}x{height}",
+                {"kind": "preset", "width": width, "height": height},
+            )
+        for item in self._custom_resolutions:
+            self.preset_combo.addItem(
+                item["name"],
+                {"kind": "custom-saved",
+                 "width": int(item["width"]), "height": int(item["height"])},
+            )
+        self.preset_combo.addItem("Custom", {"kind": "custom", "width": 0, "height": 0})
+        self._updating = False
+        if select:
+            index = self.preset_combo.findText(select)
+            if index >= 0:
+                self.preset_combo.setCurrentIndex(index)
+
+    def current_size(self) -> tuple[int, int]:
+        data = self.preset_combo.currentData() or {}
+        if data.get("kind") in ("custom", None):
+            return self.width_spin.value(), self.height_spin.value()
+        return int(data.get("width", 0)), int(data.get("height", 0))
+
+    def selected_custom_resolution(self) -> dict:
+        data = self.preset_combo.currentData() or {}
+        if data.get("kind") == "custom-saved":
+            return {
+                "name": self.preset_combo.currentText(),
+                "width": int(data.get("width", 0)),
+                "height": int(data.get("height", 0)),
+            }
+        return {}
+
+    # -- handlers -----------------------------------------------------
+    def _on_preset_changed(self) -> None:
+        if self._updating:
+            return
+        data = self.preset_combo.currentData() or {}
+        kind = data.get("kind")
+        is_custom = kind == "custom"
+        self.lock_aspect.setEnabled(is_custom)
+        self.delete_preset_button.setEnabled(kind == "custom-saved")
+        if not is_custom:
+            self._updating = True
+            width, height = int(data.get("width", 0)), int(data.get("height", 0))
+            if width and height:
+                self.width_spin.setValue(width)
+                self.height_spin.setValue(height)
+                self._ratio = width / height
+            self._updating = False
+        else:
+            self._on_aspect_changed()
+        self.changed.emit()
+
+    def _on_lock_toggled(self, checked: bool) -> None:
+        if checked and self.height_spin.value() > 0:
+            self._ratio = self.width_spin.value() / self.height_spin.value()
+
+    def _on_width_changed(self, value: int) -> None:
+        if self._updating:
+            return
+        if (self.preset_combo.currentData() or {}).get("kind") != "custom":
+            self._select_custom()
+        if self.lock_aspect.isChecked() and self.height_spin.value() > 0:
+            self._updating = True
+            self.height_spin.setValue(
+                max(MIN_SIZE, min(MAX_SIZE, round(value / self._ratio)))
+            )
+            self._updating = False
+        else:
+            self._ratio = value / max(1, self.height_spin.value())
+        self.changed.emit()
+
+    def _on_height_changed(self, value: int) -> None:
+        if self._updating:
+            return
+        if (self.preset_combo.currentData() or {}).get("kind") != "custom":
+            self._select_custom()
+        if self.lock_aspect.isChecked() and self.width_spin.value() > 0:
+            self._updating = True
+            self.width_spin.setValue(
+                max(MIN_SIZE, min(MAX_SIZE, round(value * self._ratio)))
+            )
+            self._updating = False
+        else:
+            self._ratio = self.width_spin.value() / max(1, value)
+        self.changed.emit()
+
+    def _select_custom(self) -> None:
+        self._updating = True
+        self.preset_combo.setCurrentIndex(self.preset_combo.count() - 1)
+        self._updating = False
+        self.lock_aspect.setEnabled(True)
+        self.delete_preset_button.setEnabled(False)
+
+    def _on_aspect_changed(self) -> None:
+        if self._updating:
+            return
+        self.aspect_hint.setText(ASPECT_NOTES.get(self.aspect_combo.currentText(), ""))
+        self.changed.emit()
+
+    def _on_mode_changed(self) -> None:
+        mirror = self.mode.currentData() == "mirror"
+        self.mirror_limit.setEnabled(mirror)
+        self.mirror_spin.setEnabled(mirror and self.mirror_limit.isChecked())
+        self.changed.emit()
+
+    def set_mode(self, mode: str) -> None:
+        self.mode.setCurrentIndex(1 if mode == "mirror" else 0)
+        self._on_mode_changed()
+
+    # -- settings ------------------------------------------------------
+    def values(self) -> dict:
+        data = self.preset_combo.currentData() or {}
+        width, height = self.current_size()
+        return {
+            "resolution_preset": self.preset_combo.currentText(),
+            "resolution_kind": data.get("kind", ""),
+            "resolution_width": width,
+            "resolution_height": height,
+            "custom_width": self.width_spin.value(),
+            "custom_height": self.height_spin.value(),
+            "lock_aspect": self.lock_aspect.isChecked(),
+            "aspect_ratio": self.aspect_combo.currentText(),
+            "display_mode": self.mode.currentData(),
+            "mirror_limit": self.mirror_limit.isChecked(),
+            "mirror_max_size": self.mirror_spin.value(),
+            "fullscreen": self.fullscreen.isChecked(),
+            "always_on_top": self.on_top.isChecked(),
+            "borderless": self.borderless.isChecked(),
+        }
+
+    def set_values(self, values: dict) -> None:
+        self._updating = True
+        self.aspect_combo.setCurrentText(values.get("aspect_ratio", "Original"))
+        self.width_spin.setValue(int(values.get("custom_width") or 1920))
+        self.height_spin.setValue(int(values.get("custom_height") or 1080))
+        self.lock_aspect.setChecked(bool(values.get("lock_aspect", True)))
+        self.mirror_limit.setChecked(bool(values.get("mirror_limit", True)))
+        self.mirror_spin.setValue(int(values.get("mirror_max_size") or 1024))
+        self.fullscreen.setChecked(bool(values.get("fullscreen")))
+        self.on_top.setChecked(bool(values.get("always_on_top")))
+        self.borderless.setChecked(bool(values.get("borderless")))
+        self.mode.setCurrentIndex(
+            0 if values.get("display_mode", "virtual") != "mirror" else 1
+        )
+        self.preset_combo.setCurrentIndex(self._find_preset(values))
+        width, height = self.current_size()
+        if width and height:
+            self._ratio = width / height
+        self._updating = False
+        self._on_preset_changed()
+        self._on_aspect_changed()
+        self._on_mode_changed()
+
+    def _find_preset(self, values: dict) -> int:
+        name = values.get("resolution_preset", "")
+        kind = values.get("resolution_kind", "")
+        width = int(values.get("resolution_width") or 0)
+        height = int(values.get("resolution_height") or 0)
+
+        if name.startswith("Native"):
+            return 0
+        if name and kind != "custom":
+            index = self.preset_combo.findText(name)
+            if index >= 0:
+                return index
+        if not width or not height or kind == "custom":
+            return self.preset_combo.count() - 1
+        for i in range(self.preset_combo.count()):
+            data = self.preset_combo.itemData(i) or {}
+            if (int(data.get("width", 0)), int(data.get("height", 0))) == (width, height):
+                return i
+        return 0
